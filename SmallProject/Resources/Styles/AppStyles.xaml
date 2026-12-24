@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- צבעים ורודים בהירים -->
+    <Color x:Key="PinkPrimary">#D96B9A</Color>
+    <Color x:Key="PinkSoft">#FCEEF4</Color>
+    <Color x:Key="PinkBorder">#F2C8DA</Color>
+    <Color x:Key="PinkBg">#FFF9FB</Color>
+    <Color x:Key="CardBg">#FFFFFF</Color>
+    <Color x:Key="TextDark">#3B232D</Color>
+    <Color x:Key="TextMuted">#7E5A68</Color>
+    <Color x:Key="DangerPink">#B8335A</Color>
+
+    <Style x:Key="PageStyle" TargetType="ContentPage">
+        <Setter Property="BackgroundColor" Value="{StaticResource PinkBg}" />
+        <Setter Property="FlowDirection" Value="RightToLeft" />
+    </Style>
+
+    <Style x:Key="TitleStyle" TargetType="Label">
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{StaticResource PinkPrimary}" />
+    </Style>
+
+    <Style x:Key="CardStyle" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{StaticResource CardBg}" />
+        <Setter Property="Stroke" Value="{StaticResource PinkBorder}" />
+        <Setter Property="StrokeThickness" Value="1" />
+        <Setter Property="Padding" Value="14" />
+        <Setter Property="StrokeShape">
+            <RoundRectangle CornerRadius="14" />
+        </Setter>
+    </Style>
+
+    <Style x:Key="PrimaryButtonStyle" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{StaticResource PinkPrimary}" />
+        <Setter Property="TextColor" Value="White" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="FontAttributes" Value="Bold" />
+    </Style>
+
+    <Style x:Key="SoftButtonStyle" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{StaticResource PinkSoft}" />
+        <Setter Property="TextColor" Value="{StaticResource PinkPrimary}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="FontAttributes" Value="Bold" />
+    </Style>
+
+    <Style x:Key="DangerButtonStyle" TargetType="Button">
+        <Setter Property="BackgroundColor" Value="{StaticResource DangerPink}" />
+        <Setter Property="TextColor" Value="White" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="10,8" />
+    </Style>
+
+    <Style x:Key="PinkEntryStyle" TargetType="Entry">
+        <Setter Property="BackgroundColor" Value="{StaticResource PinkSoft}" />
+        <Setter Property="TextColor" Value="{StaticResource TextDark}" />
+        <Setter Property="PlaceholderColor" Value="{StaticResource TextMuted}" />
+    </Style>
+
+</ResourceDictionary>

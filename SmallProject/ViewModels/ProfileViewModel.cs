@@ -1,6 +1,90 @@
+using System.Collections.ObjectModel;
+using System.Windows.Input;
+using SmallProject.Models;
+using SmallProject.Services;
+
 namespace SmallProject.ViewModels;
 
-public class ProfileViewModel
+public class ProfileViewModel : BaseViewModel
 {
-    
+    private readonly AppDatabase _db;
+
+    public ProfileViewModel(AppDatabase db)
+    {
+        _db = db;
+        SaveCommand = new Command(async () => await SaveAsync());
+        LogoutCommand = new Command(async () => await LogoutAsync());
+        ToggleLockCommand = new Command<User>(async user => await ToggleLockAsync(user));
+        DeleteUserCommand = new Command<User>(async user => await DeleteUserAsync(user));
+    }
+
+    public ObservableCollection<User> Users { get; } = [];
+
+    private string _fullName = string.Empty;
+    public string FullName { get => _fullName; set => Set(ref _fullName, value); }
+
+    private string _password = string.Empty;
+    public string Password { get => _password; set => Set(ref _password, value); }
+
+    private string _message = string.Empty;
+    public string Message { get => _message; set => Set(ref _message, value); }
+
+    public ICommand SaveCommand { get; }
+    public ICommand LogoutCommand { get; }
+    public ICommand ToggleLockCommand { get; }
+    public ICommand DeleteUserCommand { get; }
+
+    public async Task LoadAsync()
+    {
+        Message = string.Empty;
+
+        if (_db.CurrentUser != null)
+        {
+            FullName = _db.CurrentUser.FullName;
+            Password = _db.CurrentUser.Password;
+        }
+
+        Users.Clear();
+        var users = await _db.GetUsersAsync();
+        foreach (var user in users)
+            Users.Add(user);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_db.CurrentUser == null)
+            return;
+
+        _db.CurrentUser.FullName = FullName.Trim();
+        if (!string.IsNullOrWhiteSpace(Password))
+            _db.CurrentUser.Password = Password;
+
+        await _db.UpdateUserAsync(_db.CurrentUser);
+        Message = "הפרטים נשמרו.";
+    }
+
+    private async Task LogoutAsync()
+    {
+        _db.CurrentUser = null;
+        await Shell.Current.GoToAsync("//LoginPage");
+    }
+
+    private async Task ToggleLockAsync(User? user)
+    {
+        if (user == null)
+            return;
+
+        user.IsLocked = !user.IsLocked;
+        await _db.UpdateUserAsync(user);
+        await LoadAsync();
+    }
+
+    private async Task DeleteUserAsync(User? user)
+    {
+        if (user == null || user.Id == _db.CurrentUser?.Id)
+            return;
+
+        await _db.DeleteUserAsync(user);
+        await LoadAsync();
+    }
 }

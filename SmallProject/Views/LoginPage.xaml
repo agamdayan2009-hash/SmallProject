@@ -1,9 +1,20 @@
-<?xml version="1.0" encoding="utf-8"?>
-
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="SmallProject.View.LoginPage">
-    <ContentPage.Content>
-        
-    </ContentPage.Content>
+             x:Class="SmallProject.Views.LoginPage"
+             Title="התחברות"
+             Style="{StaticResource PageStyle}">
+    <VerticalStackLayout Padding="24" Spacing="14" VerticalOptions="Center">
+        <Label Text="SmallProject" Style="{StaticResource TitleStyle}" HorizontalOptions="Center" />
+        <Border Style="{StaticResource CardStyle}">
+            <VerticalStackLayout Spacing="10">
+                <Entry Placeholder="אימייל" Text="{Binding Email}" Style="{StaticResource PinkEntryStyle}" />
+                <Entry Placeholder="סיסמה" Text="{Binding Password}" IsPassword="True" Style="{StaticResource PinkEntryStyle}" />
+                <Label Text="{Binding Message}" TextColor="#B8335A" />
+                <Button Text="התחבר" Command="{Binding LoginCommand}" Style="{StaticResource PrimaryButtonStyle}" />
+                <Button Text="להרשמה" Clicked="OnRegisterClicked" Style="{StaticResource SoftButtonStyle}" />
+            </VerticalStackLayout>
+        </Border>
+        <Label Text="מנהל: admin@smallproject.org / 123" FontSize="12" TextColor="#7E5A68" HorizontalOptions="Center" />
+    </VerticalStackLayout>
 </ContentPage>

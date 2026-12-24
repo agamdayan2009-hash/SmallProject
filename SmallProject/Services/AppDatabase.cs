@@ -17,7 +17,18 @@ public class AppDatabase
         _db = new SQLiteAsyncConnection(dbPath);
 
         await _db.CreateTableAsync<User>();
+        await _db.CreateTableAsync<Category>();
         await _db.CreateTableAsync<HelpRequest>();
+
+        if (await _db.Table<Category>().CountAsync() == 0)
+        {
+            await _db.InsertAllAsync(new[]
+            {
+                new Category { Name = "אוכל חם", Description = "ארוחות חמות ומנות מוכנות" },
+                new Category { Name = "עזרה למשפחות מילואים", Description = "סיוע יומיומי, קניות ובייביסיטר" },
+                new Category { Name = "עזרה לניצולי שואה", Description = "ביקור, ליווי והבאת תרופות" }
+            });
+        }
 
         if (await _db.Table<User>().CountAsync() == 0)
         {
@@ -111,6 +122,12 @@ public class AppDatabase
         await _db!.DeleteAsync(user);
     }
 
+    public async Task<List<Category>> GetCategoriesAsync()
+    {
+        await InitAsync();
+        return await _db!.Table<Category>().OrderBy(c => c.Id).ToListAsync();
+    }
+
     public async Task<List<HelpRequest>> GetRequestsByDateAsync(DateTime date)
     {
         await InitAsync();
@@ -152,4 +169,4 @@ public class AppDatabase
         await InitAsync();
         await _db!.DeleteAsync(request);
     }
-} 
+}

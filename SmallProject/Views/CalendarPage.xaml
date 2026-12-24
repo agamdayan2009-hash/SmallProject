@@ -1,9 +1,78 @@
-<?xml version="1.0" encoding="utf-8"?>
-
+<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="SmallProject.View.CalendarPage">
-    <ContentPage.Content>
-        
-    </ContentPage.Content>
+             xmlns:vm="clr-namespace:SmallProject.ViewModels"
+             xmlns:models="clr-namespace:SmallProject.Models"
+             x:Class="SmallProject.Views.CalendarPage"
+             Title="לוח שנה"
+             Style="{StaticResource PageStyle}">
+    <ScrollView>
+        <VerticalStackLayout Padding="14" Spacing="12">
+
+            <!-- ניווט חודשים -->
+            <Border Style="{StaticResource CardStyle}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Grid.Column="0" Text="◀" Command="{Binding PrevMonthCommand}" Style="{StaticResource SoftButtonStyle}" />
+                    <Label Grid.Column="1" Text="{Binding MonthTitle}" FontSize="18" FontAttributes="Bold" TextColor="#3B232D" HorizontalOptions="Center" VerticalOptions="Center" />
+                    <Button Grid.Column="2" Text="▶" Command="{Binding NextMonthCommand}" Style="{StaticResource SoftButtonStyle}" />
+                </Grid>
+            </Border>
+
+            <!-- לוח שנה -->
+            <Border Style="{StaticResource CardStyle}">
+                <CollectionView ItemsSource="{Binding Days}" SelectionMode="None" HeightRequest="300">
+                    <CollectionView.ItemsLayout>
+                        <GridItemsLayout Orientation="Vertical" Span="7" HorizontalItemSpacing="4" VerticalItemSpacing="4" />
+                    </CollectionView.ItemsLayout>
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DayCell">
+                            <Border Padding="4" Stroke="#F2C8DA" BackgroundColor="#FFF9FB">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.SelectDayCommand}" CommandParameter="{Binding}" />
+                                </Border.GestureRecognizers>
+                                <VerticalStackLayout HorizontalOptions="Center">
+                                    <Label Text="{Binding Day}" FontAttributes="Bold" TextColor="#3B232D" />
+                                    <BoxView HeightRequest="5" WidthRequest="5" CornerRadius="3" Color="#D96B9A" IsVisible="{Binding HasRequests}" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </Border>
+
+            <!-- הוספת בקשה לתאריך הנבחר -->
+            <Border Style="{StaticResource CardStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="{Binding SelectedDateTitle}" FontAttributes="Bold" TextColor="#D96B9A" />
+                    <Picker Title="קטגוריה" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" BackgroundColor="#FCEEF4" TextColor="#3B232D" />
+                    <Entry Placeholder="מה צריך? (אוכל חם, מילואים, ניצולי שואה...)" Text="{Binding Title}" Style="{StaticResource PinkEntryStyle}" />
+                    <Entry Placeholder="הערות נוספות" Text="{Binding Notes}" Style="{StaticResource PinkEntryStyle}" />
+                    <Button Text="הוסף בקשה" Command="{Binding AddCommand}" Style="{StaticResource PrimaryButtonStyle}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- בקשות ליום הנבחר -->
+            <CollectionView ItemsSource="{Binding Requests}" SelectionMode="None">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:HelpRequest">
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                            <VerticalStackLayout Spacing="5">
+                                <Label Text="{Binding Category}" FontSize="12" FontAttributes="Bold" TextColor="#D96B9A" />
+                                <Label Text="{Binding Title}" FontSize="16" FontAttributes="Bold" TextColor="#3B232D" />
+                                <Label Text="{Binding Notes}" FontSize="13" TextColor="#7E5A68" />
+                                <Label Text="{Binding Status, StringFormat='סטטוס: {0}'}" FontSize="12" TextColor="#3B232D" />
+                                <Label Text="{Binding AssignedVolunteerName, StringFormat='מתנדב: {0}'}" FontSize="12" TextColor="#7E5A68" />
+                                <HorizontalStackLayout Spacing="6" Margin="0,4,0,0">
+                                    <Button Text="הירשם" Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.JoinCommand}" CommandParameter="{Binding}" Style="{StaticResource PrimaryButtonStyle}" />
+                                    <Button Text="הושלם" Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.CompleteCommand}" CommandParameter="{Binding}" Style="{StaticResource SoftButtonStyle}" />
+                                    <Button Text="מחק" Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.DeleteCommand}" CommandParameter="{Binding}" Style="{StaticResource DangerButtonStyle}" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

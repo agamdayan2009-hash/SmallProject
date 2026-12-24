@@ -1,15 +1,20 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using SmallProject.ViewModels;
 
-namespace SmallProject.View;
+namespace SmallProject.Views;
 
 public partial class CalendarPage : ContentPage
 {
-    public CalendarPage()
+    private readonly CalendarViewModel _vm;
+
+    public CalendarPage(CalendarViewModel vm)
     {
         InitializeComponent();
+        BindingContext = _vm = vm;
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        await _vm.LoadAsync();
     }
 }

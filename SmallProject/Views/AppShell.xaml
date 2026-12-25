@@ -14,6 +14,6 @@
     <FlyoutItem Title="SmallProject">
         <ShellContent Title="לוח שנה" Route="CalendarPage" ContentTemplate="{DataTemplate views:CalendarPage}" />
         <ShellContent Title="פרופיל" Route="ProfilePage" ContentTemplate="{DataTemplate views:ProfilePage}" />
-        <ShellContent Title="מנהל" Route="AdminPage" ContentTemplate="{DataTemplate views:AdminPage}" />
+        <ShellContent x:Name="AdminTab" IsVisible="False" Title="מנהל" Route="AdminPage" ContentTemplate="{DataTemplate views:AdminPage}" />
     </FlyoutItem>
 </Shell>

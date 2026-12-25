@@ -18,6 +18,7 @@ public class DayCell : BaseViewModel
 public class CalendarViewModel : BaseViewModel
 {
     private readonly AppDatabase _db;
+    private readonly SemaphoreSlim _loadLock = new(1, 1);
     private DateTime _month = new(DateTime.Today.Year, DateTime.Today.Month, 1);
 
     public CalendarViewModel(AppDatabase db)
@@ -51,13 +52,7 @@ public class CalendarViewModel : BaseViewModel
 
     public ObservableCollection<DayCell> Days { get; } = [];
     public ObservableCollection<HelpRequest> Requests { get; } = [];
-
-    public List<string> Categories { get; } =
-    [
-        "אוכל חם",
-        "עזרה למשפחות מילואים",
-        "עזרה לניצולי שואה"
-    ];
+    public ObservableCollection<string> Categories { get; } = [];
 
     public string MonthTitle => _month.ToString("MMMM yyyy");
 
@@ -74,8 +69,8 @@ public class CalendarViewModel : BaseViewModel
 
     public string SelectedDateTitle => $"תאריך נבחר: {SelectedDate:dd/MM/yyyy}";
 
-    private string _category = "אוכל חם";
-    public string Category { get => _category; set => Set(ref _category, value); }
+    private string? _category;
+    public string? Category { get => _category; set => Set(ref _category, value); }
 
     private string _title = string.Empty;
     public string Title { get => _title; set => Set(ref _title, value); }
@@ -93,58 +88,87 @@ public class CalendarViewModel : BaseViewModel
 
     public async Task LoadAsync()
     {
-        OnPropertyChanged(nameof(MonthTitle));
-        Days.Clear();
-        Requests.Clear();
-
-        var markedDates = await _db.GetDatesWithRequestsInMonthAsync(_month);
-        var start = _month.AddDays(-(int)_month.DayOfWeek);
-
-        for (int i = 0; i < 42; i++)
+        await _loadLock.WaitAsync();
+        try
         {
-            var date = start.AddDays(i);
-            Days.Add(new DayCell
+            if (Categories.Count == 0)
             {
-                Date = date,
-                HasRequests = markedDates.Contains(date.Date),
-                IsSelected = date.Date == SelectedDate.Date
-            });
-        }
+                foreach (var c in await _db.GetCategoriesAsync())
+                    Categories.Add(c.Name);
+                Category = Categories.FirstOrDefault();
+            }
 
-        var dayRequests = await _db.GetRequestsByDateAsync(SelectedDate);
-        foreach (var req in dayRequests)
-            Requests.Add(req);
+            var month = _month;
+            var markedDates = await _db.GetDatesWithRequestsInMonthAsync(month);
+            var dayRequests = await _db.GetRequestsByDateAsync(SelectedDate);
+
+            OnPropertyChanged(nameof(MonthTitle));
+            Days.Clear();
+            Requests.Clear();
+
+            var start = month.AddDays(-(int)month.DayOfWeek);
+            for (int i = 0; i < 42; i++)
+            {
+                var date = start.AddDays(i);
+                Days.Add(new DayCell
+                {
+                    Date = date,
+                    HasRequests = markedDates.Contains(date),
+                    IsSelected = date == SelectedDate
+                });
+            }
+
+            foreach (var req in dayRequests)
+                Requests.Add(req);
+        }
+        finally
+        {
+            _loadLock.Release();
+        }
     }
+
+    private static Task ShowMessageAsync(string message)
+        => Shell.Current.DisplayAlertAsync("שים לב", message, "אישור");
 
     private async Task AddAsync()
     {
-        if (string.IsNullOrWhiteSpace(Title))
+        var current = _db.CurrentUser;
+        if (current == null || Category == null || string.IsNullOrWhiteSpace(Title))
             return;
 
-        var current = _db.CurrentUser;
-        await _db.AddRequestAsync(new HelpRequest
+        var request = new HelpRequest
         {
             Category = Category,
             Title = Title.Trim(),
             Notes = Notes.Trim(),
             ScheduledDate = SelectedDate,
-            CreatorUserId = current?.Id ?? 0,
-            CreatorName = current?.FullName ?? "אורח",
+            CreatorUserId = current.Id,
+            CreatorName = current.FullName,
             Status = "פתוח"
-        });
+        };
 
+        // מנקים לפני השמירה כדי שלחיצה כפולה לא תוסיף פעמיים
         Title = string.Empty;
         Notes = string.Empty;
+
+        await _db.AddRequestAsync(request);
         await LoadAsync();
     }
 
     private async Task JoinAsync(HelpRequest? req)
     {
-        if (req == null || _db.CurrentUser == null)
+        var user = _db.CurrentUser;
+        if (req == null || user == null)
             return;
 
-        req.AssignedVolunteerId = _db.CurrentUser.Id;
-        req.AssignedVolunteerName = _db.CurrentUser.FullName;
+        if (user.Role != "Volunteer" || req.Status != "פתוח")
+        {
+            await ShowMessageAsync("רק מתנדב יכול להירשם, ורק לבקשה פתוחה.");
+            return;
+        }
+
+        req.AssignedVolunteerId = user.Id;
+        req.AssignedVolunteerName = user.FullName;
         req.Status = "בטיפול";
 
         await _db.UpdateRequestAsync(req);
@@ -153,8 +177,15 @@ public class CalendarViewModel : BaseViewModel
 
     private async Task CompleteAsync(HelpRequest? req)
     {
-        if (req == null)
+        var user = _db.CurrentUser;
+        if (req == null || user == null)
             return;
+
+        if (user.Role != "Admin" && user.Id != req.CreatorUserId && user.Id != req.AssignedVolunteerId)
+        {
+            await ShowMessageAsync("אין לך הרשאה לסיים את הבקשה.");
+            return;
+        }
 
         req.Status = "הושלם";
         await _db.UpdateRequestAsync(req);
@@ -163,8 +194,15 @@ public class CalendarViewModel : BaseViewModel
 
     private async Task DeleteAsync(HelpRequest? req)
     {
-        if (req == null)
+        var user = _db.CurrentUser;
+        if (req == null || user == null)
             return;
+
+        if (user.Role != "Admin" && user.Id != req.CreatorUserId)
+        {
+            await ShowMessageAsync("רק מנהל או יוצר הבקשה יכולים למחוק אותה.");
+            return;
+        }
 
         await _db.DeleteRequestAsync(req);
         await LoadAsync();

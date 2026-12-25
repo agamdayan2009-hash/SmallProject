@@ -34,18 +34,16 @@ public class ProfileViewModel : BaseViewModel
     public ICommand ToggleLockCommand { get; }
     public ICommand DeleteUserCommand { get; }
 
+    private bool IsAdmin => _db.CurrentUser?.Role == "Admin";
+
     public async Task LoadAsync()
     {
         Message = string.Empty;
+        FullName = _db.CurrentUser?.FullName ?? string.Empty;
+        Password = _db.CurrentUser?.Password ?? string.Empty;
 
-        if (_db.CurrentUser != null)
-        {
-            FullName = _db.CurrentUser.FullName;
-            Password = _db.CurrentUser.Password;
-        }
-
+        var users = IsAdmin ? await _db.GetUsersAsync() : new List<User>();
         Users.Clear();
-        var users = await _db.GetUsersAsync();
         foreach (var user in users)
             Users.Add(user);
     }
@@ -54,6 +52,12 @@ public class ProfileViewModel : BaseViewModel
     {
         if (_db.CurrentUser == null)
             return;
+
+        if (string.IsNullOrWhiteSpace(FullName))
+        {
+            Message = "יש להזין שם מלא.";
+            return;
+        }
 
         _db.CurrentUser.FullName = FullName.Trim();
         if (!string.IsNullOrWhiteSpace(Password))
@@ -71,7 +75,7 @@ public class ProfileViewModel : BaseViewModel
 
     private async Task ToggleLockAsync(User? user)
     {
-        if (user == null)
+        if (user == null || !IsAdmin || user.Id == _db.CurrentUser?.Id)
             return;
 
         user.IsLocked = !user.IsLocked;
@@ -81,7 +85,7 @@ public class ProfileViewModel : BaseViewModel
 
     private async Task DeleteUserAsync(User? user)
     {
-        if (user == null || user.Id == _db.CurrentUser?.Id)
+        if (user == null || !IsAdmin || user.Id == _db.CurrentUser?.Id)
             return;
 
         await _db.DeleteUserAsync(user);

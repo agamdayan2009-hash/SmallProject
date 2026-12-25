@@ -35,6 +35,15 @@ public class AuthViewModel : BaseViewModel
     public ICommand LoginCommand { get; }
     public ICommand RegisterCommand { get; }
 
+    public void Clear()
+    {
+        FullName = string.Empty;
+        Email = string.Empty;
+        Password = string.Empty;
+        Message = string.Empty;
+        Role = "Volunteer";
+    }
+
     private async Task LoginAsync()
     {
         Message = string.Empty;
@@ -90,7 +99,7 @@ public class AuthViewModel : BaseViewModel
             return;
         }
 
-        _db.CurrentUser = await _db.LoginAsync(Email, Password);
+        _db.CurrentUser = newUser;
         await Shell.Current.GoToAsync("//CalendarPage");
     }
 }

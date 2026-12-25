@@ -6,13 +6,13 @@ namespace SmallProject.Services;
 public class AppDatabase
 {
     private SQLiteAsyncConnection? _db;
+    private Task? _initTask;
     public User? CurrentUser { get; set; }
 
-    private async Task InitAsync()
-    {
-        if (_db != null)
-            return;
+    private Task InitAsync() => _initTask ??= CreateAsync();
 
+    private async Task CreateAsync()
+    {
         var dbPath = Path.Combine(FileSystem.AppDataDirectory, "smallproject.db3");
         _db = new SQLiteAsyncConnection(dbPath);
 

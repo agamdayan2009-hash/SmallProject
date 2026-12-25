@@ -26,7 +26,19 @@
                     </CollectionView.ItemsLayout>
                     <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="vm:DayCell">
-                            <Border Padding="4" Stroke="#F2C8DA" BackgroundColor="#FFF9FB">
+                            <Border Padding="4">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Stroke" Value="#F2C8DA" />
+                                        <Setter Property="BackgroundColor" Value="#FFF9FB" />
+                                        <Style.Triggers>
+                                            <DataTrigger TargetType="Border" Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="Stroke" Value="#D96B9A" />
+                                                <Setter Property="BackgroundColor" Value="#F2C8DA" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.SelectDayCommand}" CommandParameter="{Binding}" />
                                 </Border.GestureRecognizers>

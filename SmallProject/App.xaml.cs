@@ -1,12 +1,18 @@
-﻿using SmallProject.Views;
+﻿using SmallProject.Services;
+using SmallProject.Views;
 
 namespace SmallProject;
 
 public partial class App : Application
 {
-    public App()
+    private readonly AppDatabase _db;
+
+    public App(AppDatabase db)
     {
         InitializeComponent();
-        MainPage = new AppShell();
+        _db = db;
     }
+
+    protected override Window CreateWindow(IActivationState? activationState)
+        => new Window(new AppShell(_db));
 }

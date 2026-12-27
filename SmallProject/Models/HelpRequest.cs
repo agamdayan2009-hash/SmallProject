@@ -22,3 +22,4 @@ public class HelpRequest
     // פתוח | בטיפול | הושלם
     public string Status { get; set; } = "פתוח";
 }
+//

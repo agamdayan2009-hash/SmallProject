@@ -103,3 +103,4 @@ public class AuthViewModel : BaseViewModel
         await Shell.Current.GoToAsync("//CalendarPage");
     }
 }
+//

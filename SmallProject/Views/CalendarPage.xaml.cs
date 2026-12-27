@@ -18,3 +18,4 @@ public partial class CalendarPage : ContentPage
         await _vm.LoadAsync();
     }
 }
+//

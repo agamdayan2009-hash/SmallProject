@@ -14,3 +14,4 @@ public class User
     public string Role { get; set; } = "Volunteer";
     public bool IsLocked { get; set; }
 }
+//

@@ -24,10 +24,8 @@ public class AuthViewModel : BaseViewModel
     private string _password = string.Empty;
     public string Password { get => _password; set => Set(ref _password, value); }
 
-    private string _role = "Volunteer";
-    public string Role { get => _role; set => Set(ref _role, value); }
-
-    public List<string> Roles { get; } = ["Volunteer", "Recipient", "Organization"];
+    private string _area = string.Empty;
+    public string Area { get => _area; set => Set(ref _area, value); }
 
     private string _message = string.Empty;
     public string Message { get => _message; set => Set(ref _message, value); }
@@ -40,8 +38,8 @@ public class AuthViewModel : BaseViewModel
         FullName = string.Empty;
         Email = string.Empty;
         Password = string.Empty;
+        Area = string.Empty;
         Message = string.Empty;
-        Role = "Volunteer";
     }
 
     private async Task LoginAsync()
@@ -77,9 +75,16 @@ public class AuthViewModel : BaseViewModel
 
         if (string.IsNullOrWhiteSpace(FullName) ||
             string.IsNullOrWhiteSpace(Email) ||
-            string.IsNullOrWhiteSpace(Password))
+            string.IsNullOrWhiteSpace(Password) ||
+            string.IsNullOrWhiteSpace(Area))
         {
-            Message = "יש למלא שם מלא, אימייל וסיסמה.";
+            Message = "יש למלא שם מלא, אימייל, סיסמה ואזור מגורים.";
+            return;
+        }
+
+        if (Password.Length < 6)
+        {
+            Message = "הסיסמה חייבת להכיל לפחות 6 תווים.";
             return;
         }
 
@@ -88,8 +93,7 @@ public class AuthViewModel : BaseViewModel
             FullName = FullName.Trim(),
             Email = Email.Trim(),
             Password = Password,
-            Role = Role,
-            IsLocked = false
+            Area = Area.Trim()
         };
 
         var (ok, error) = await _db.RegisterAsync(newUser);
@@ -103,4 +107,3 @@ public class AuthViewModel : BaseViewModel
         await Shell.Current.GoToAsync("//CalendarPage");
     }
 }
-//

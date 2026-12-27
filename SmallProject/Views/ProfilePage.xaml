@@ -4,16 +4,19 @@
              x:Class="SmallProject.Views.ProfilePage"
              Title="פרופיל"
              Style="{StaticResource PageStyle}">
-    <VerticalStackLayout Padding="20" Spacing="12">
-        <Label Text="הפרופיל שלי" Style="{StaticResource TitleStyle}" />
-        <Border Style="{StaticResource CardStyle}">
-            <VerticalStackLayout Spacing="10">
-                <Entry Placeholder="שם מלא" Text="{Binding FullName}" Style="{StaticResource PinkEntryStyle}" />
-                <Entry Placeholder="סיסמה" Text="{Binding Password}" IsPassword="True" Style="{StaticResource PinkEntryStyle}" />
-                <Label Text="{Binding Message}" TextColor="#D96B9A" />
-                <Button Text="שמור" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButtonStyle}" />
-                <Button Text="התנתק" Command="{Binding LogoutCommand}" Style="{StaticResource DangerButtonStyle}" />
-            </VerticalStackLayout>
-        </Border>
-    </VerticalStackLayout>
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="הפרופיל שלי" Style="{StaticResource TitleStyle}" />
+            <Border Style="{StaticResource CardStyle}">
+                <VerticalStackLayout Spacing="10">
+                    <Entry Placeholder="שם מלא" Text="{Binding FullName}" Style="{StaticResource PinkEntryStyle}" />
+                    <Entry Placeholder="סיסמה" Text="{Binding Password}" IsPassword="True" Style="{StaticResource PinkEntryStyle}" />
+                    <Entry Placeholder="אזור מגורים" Text="{Binding Area}" Style="{StaticResource PinkEntryStyle}" />
+                    <Label Text="{Binding Message}" TextColor="#D96B9A" />
+                    <Button Text="שמור" Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButtonStyle}" />
+                    <Button Text="התנתק" Command="{Binding LogoutCommand}" Style="{StaticResource DangerButtonStyle}" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

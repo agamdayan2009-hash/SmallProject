@@ -6,18 +6,20 @@
              x:DataType="vm:AuthViewModel"
              Title="הרשמה"
              Style="{StaticResource PageStyle}">
-    <VerticalStackLayout Padding="24" Spacing="12" VerticalOptions="Center">
-        <Label Text="הרשמה" Style="{StaticResource TitleStyle}" HorizontalOptions="Center" />
-        <Border Style="{StaticResource CardStyle}">
-            <VerticalStackLayout Spacing="10">
-                <Entry Placeholder="שם מלא" Text="{Binding FullName}" Style="{StaticResource PinkEntryStyle}" />
-                <Entry Placeholder="אימייל" Text="{Binding Email}" Style="{StaticResource PinkEntryStyle}" />
-                <Entry Placeholder="סיסמה" Text="{Binding Password}" IsPassword="True" Style="{StaticResource PinkEntryStyle}" />
-                <Picker Title="תפקיד" ItemsSource="{Binding Roles}" SelectedItem="{Binding Role}" BackgroundColor="#FCEEF4" TextColor="#3B232D" />
-                <Label Text="{Binding Message}" TextColor="#B8335A" />
-                <Button Text="הירשם" Command="{Binding RegisterCommand}" Style="{StaticResource PrimaryButtonStyle}" />
-                <Button Text="חזרה להתחברות" Clicked="OnLoginClicked" Style="{StaticResource SoftButtonStyle}" />
-            </VerticalStackLayout>
-        </Border>
-    </VerticalStackLayout>
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="12">
+            <Label Text="הרשמה" Style="{StaticResource TitleStyle}" HorizontalOptions="Center" />
+            <Border Style="{StaticResource CardStyle}">
+                <VerticalStackLayout Spacing="10">
+                    <Entry Placeholder="שם מלא" Text="{Binding FullName}" Style="{StaticResource PinkEntryStyle}" />
+                    <Entry Placeholder="אימייל" Text="{Binding Email}" Style="{StaticResource PinkEntryStyle}" />
+                    <Entry Placeholder="סיסמה" Text="{Binding Password}" IsPassword="True" Style="{StaticResource PinkEntryStyle}" />
+                    <Entry Placeholder="אזור מגורים" Text="{Binding Area}" Style="{StaticResource PinkEntryStyle}" />
+                    <Label Text="{Binding Message}" TextColor="#B8335A" />
+                    <Button Text="הירשם" Command="{Binding RegisterCommand}" Style="{StaticResource PrimaryButtonStyle}" />
+                    <Button Text="חזרה להתחברות" Clicked="OnLoginClicked" Style="{StaticResource SoftButtonStyle}" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

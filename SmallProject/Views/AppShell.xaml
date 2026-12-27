@@ -7,7 +7,6 @@
        Shell.BackgroundColor="#FCEEF4"
        Shell.TitleColor="#D96B9A"
        Shell.ForegroundColor="#D96B9A">
-    //
 
     <ShellContent Title="התחברות" Route="LoginPage" ContentTemplate="{DataTemplate views:LoginPage}" Shell.FlyoutBehavior="Disabled" />
     <ShellContent Title="הרשמה" Route="RegisterPage" ContentTemplate="{DataTemplate views:RegisterPage}" Shell.FlyoutBehavior="Disabled" />

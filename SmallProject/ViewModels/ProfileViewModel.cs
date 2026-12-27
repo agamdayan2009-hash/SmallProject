@@ -26,6 +26,9 @@ public class ProfileViewModel : BaseViewModel
     private string _password = string.Empty;
     public string Password { get => _password; set => Set(ref _password, value); }
 
+    private string _area = string.Empty;
+    public string Area { get => _area; set => Set(ref _area, value); }
+
     private string _message = string.Empty;
     public string Message { get => _message; set => Set(ref _message, value); }
 
@@ -41,6 +44,7 @@ public class ProfileViewModel : BaseViewModel
         Message = string.Empty;
         FullName = _db.CurrentUser?.FullName ?? string.Empty;
         Password = _db.CurrentUser?.Password ?? string.Empty;
+        Area = _db.CurrentUser?.Area ?? string.Empty;
 
         var users = IsAdmin ? await _db.GetUsersAsync() : new List<User>();
         Users.Clear();
@@ -53,15 +57,23 @@ public class ProfileViewModel : BaseViewModel
         if (_db.CurrentUser == null)
             return;
 
-        if (string.IsNullOrWhiteSpace(FullName))
+        if (string.IsNullOrWhiteSpace(FullName) || string.IsNullOrWhiteSpace(Area))
         {
-            Message = "יש להזין שם מלא.";
+            Message = "יש להזין שם מלא ואזור מגורים.";
+            return;
+        }
+
+        // בודקים רק סיסמה חדשה, כדי לא לחסום משתמשים עם סיסמה ישנה וקצרה
+        var passwordChanged = Password != _db.CurrentUser.Password;
+        if (passwordChanged && (string.IsNullOrWhiteSpace(Password) || Password.Length < 6))
+        {
+            Message = "הסיסמה חייבת להכיל לפחות 6 תווים.";
             return;
         }
 
         _db.CurrentUser.FullName = FullName.Trim();
-        if (!string.IsNullOrWhiteSpace(Password))
-            _db.CurrentUser.Password = Password;
+        _db.CurrentUser.Area = Area.Trim();
+        _db.CurrentUser.Password = Password;
 
         await _db.UpdateUserAsync(_db.CurrentUser);
         Message = "הפרטים נשמרו.";

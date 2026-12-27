@@ -18,4 +18,3 @@ public partial class AppShell : Shell
         AdminTab.IsVisible = _db.CurrentUser?.Role == "Admin";
     }
 }
-//

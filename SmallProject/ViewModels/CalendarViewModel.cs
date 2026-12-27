@@ -15,6 +15,17 @@ public class DayCell : BaseViewModel
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 }
 
+// בקשה יחד עם מה שצריך להציג עליה למשתמש הנוכחי
+public class RequestItem
+{
+    public required HelpRequest Request { get; init; }
+    public required string Header { get; init; }
+    public required string Area { get; init; }
+    public bool CanJoin { get; init; }
+    public bool CanComplete { get; init; }
+    public bool CanDelete { get; init; }
+}
+
 public class CalendarViewModel : BaseViewModel
 {
     private readonly AppDatabase _db;
@@ -45,13 +56,13 @@ public class CalendarViewModel : BaseViewModel
         });
 
         AddCommand = new Command(async () => await AddAsync());
-        JoinCommand = new Command<HelpRequest>(async req => await JoinAsync(req));
-        CompleteCommand = new Command<HelpRequest>(async req => await CompleteAsync(req));
-        DeleteCommand = new Command<HelpRequest>(async req => await DeleteAsync(req));
+        JoinCommand = new Command<RequestItem>(async item => await JoinAsync(item));
+        CompleteCommand = new Command<RequestItem>(async item => await CompleteAsync(item));
+        DeleteCommand = new Command<RequestItem>(async item => await DeleteAsync(item));
     }
 
     public ObservableCollection<DayCell> Days { get; } = [];
-    public ObservableCollection<HelpRequest> Requests { get; } = [];
+    public ObservableCollection<RequestItem> Requests { get; } = [];
     public ObservableCollection<string> Categories { get; } = [];
 
     public string MonthTitle => _month.ToString("MMMM yyyy");
@@ -68,6 +79,9 @@ public class CalendarViewModel : BaseViewModel
     }
 
     public string SelectedDateTitle => $"תאריך נבחר: {SelectedDate:dd/MM/yyyy}";
+
+    private string _myArea = string.Empty;
+    public string MyArea { get => _myArea; set => Set(ref _myArea, value); }
 
     private string? _category;
     public string? Category { get => _category; set => Set(ref _category, value); }
@@ -86,6 +100,9 @@ public class CalendarViewModel : BaseViewModel
     public ICommand CompleteCommand { get; }
     public ICommand DeleteCommand { get; }
 
+    private static string AreaText(string? area)
+        => $"אזור מגורים: {(string.IsNullOrWhiteSpace(area) ? "לא צוין" : area)}";
+
     public async Task LoadAsync()
     {
         await _loadLock.WaitAsync();
@@ -101,7 +118,10 @@ public class CalendarViewModel : BaseViewModel
             var month = _month;
             var markedDates = await _db.GetDatesWithRequestsInMonthAsync(month);
             var dayRequests = await _db.GetRequestsByDateAsync(SelectedDate);
+            var users = (await _db.GetUsersAsync()).ToDictionary(u => u.Id);
+            var me = _db.CurrentUser;
 
+            MyArea = AreaText(me?.Area);
             OnPropertyChanged(nameof(MonthTitle));
             Days.Clear();
             Requests.Clear();
@@ -119,16 +139,28 @@ public class CalendarViewModel : BaseViewModel
             }
 
             foreach (var req in dayRequests)
-                Requests.Add(req);
+            {
+                users.TryGetValue(req.CreatorUserId, out var creator);
+                var isMine = me != null && me.Id == req.CreatorUserId;
+                var isAdmin = me?.Role == "Admin";
+
+                Requests.Add(new RequestItem
+                {
+                    Request = req,
+                    Header = isMine ? "הבקשה שלי" : creator?.FullName ?? req.CreatorName,
+                    Area = AreaText(creator?.Area),
+                    CanJoin = me != null && !isMine && req.Status == "פתוח",
+                    CanComplete = req.Status != "הושלם" && me != null &&
+                        (isAdmin || isMine || me.Id == req.AssignedVolunteerId),
+                    CanDelete = isAdmin || isMine
+                });
+            }
         }
         finally
         {
             _loadLock.Release();
         }
     }
-
-    private static Task ShowMessageAsync(string message)
-        => Shell.Current.DisplayAlertAsync("שים לב", message, "אישור");
 
     private async Task AddAsync()
     {
@@ -147,7 +179,6 @@ public class CalendarViewModel : BaseViewModel
             Status = "פתוח"
         };
 
-        // מנקים לפני השמירה כדי שלחיצה כפולה לא תוסיף פעמיים
         Title = string.Empty;
         Notes = string.Empty;
 
@@ -155,18 +186,13 @@ public class CalendarViewModel : BaseViewModel
         await LoadAsync();
     }
 
-    private async Task JoinAsync(HelpRequest? req)
+    private async Task JoinAsync(RequestItem? item)
     {
         var user = _db.CurrentUser;
-        if (req == null || user == null)
+        if (item == null || user == null || !item.CanJoin)
             return;
 
-        if (user.Role != "Volunteer" || req.Status != "פתוח")
-        {
-            await ShowMessageAsync("רק מתנדב יכול להירשם, ורק לבקשה פתוחה.");
-            return;
-        }
-
+        var req = item.Request;
         req.AssignedVolunteerId = user.Id;
         req.AssignedVolunteerName = user.FullName;
         req.Status = "בטיפול";
@@ -175,36 +201,22 @@ public class CalendarViewModel : BaseViewModel
         await LoadAsync();
     }
 
-    private async Task CompleteAsync(HelpRequest? req)
+    private async Task CompleteAsync(RequestItem? item)
     {
-        var user = _db.CurrentUser;
-        if (req == null || user == null)
+        if (item == null || !item.CanComplete)
             return;
 
-        if (user.Role != "Admin" && user.Id != req.CreatorUserId && user.Id != req.AssignedVolunteerId)
-        {
-            await ShowMessageAsync("אין לך הרשאה לסיים את הבקשה.");
-            return;
-        }
-
-        req.Status = "הושלם";
-        await _db.UpdateRequestAsync(req);
+        item.Request.Status = "הושלם";
+        await _db.UpdateRequestAsync(item.Request);
         await LoadAsync();
     }
 
-    private async Task DeleteAsync(HelpRequest? req)
+    private async Task DeleteAsync(RequestItem? item)
     {
-        var user = _db.CurrentUser;
-        if (req == null || user == null)
+        if (item == null || !item.CanDelete)
             return;
 
-        if (user.Role != "Admin" && user.Id != req.CreatorUserId)
-        {
-            await ShowMessageAsync("רק מנהל או יוצר הבקשה יכולים למחוק אותה.");
-            return;
-        }
-
-        await _db.DeleteRequestAsync(req);
+        await _db.DeleteRequestAsync(item.Request);
         await LoadAsync();
     }
 }

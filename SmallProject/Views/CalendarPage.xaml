@@ -51,13 +51,14 @@
 
             <Border Style="{StaticResource CardStyle}">
                 <VerticalStackLayout Spacing="8">
-                    <Label Text="הבקשה שלי" FontSize="18" FontAttributes="Bold" TextColor="#3B232D" />
+                    <Label Text="{Binding FormTitle}" FontSize="18" FontAttributes="Bold" TextColor="#3B232D" />
                     <Label Text="{Binding MyArea}" FontSize="12" TextColor="#7E5A68" />
                     <Label Text="{Binding SelectedDateTitle}" FontAttributes="Bold" TextColor="#D96B9A" />
                     <Picker Title="קטגוריה" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" BackgroundColor="#FCEEF4" TextColor="#3B232D" />
                     <Entry Placeholder="מה צריך?" Text="{Binding Title}" Style="{StaticResource PinkEntryStyle}" />
                     <Entry Placeholder="הערות נוספות" Text="{Binding Notes}" Style="{StaticResource PinkEntryStyle}" />
-                    <Button Text="הוסף בקשה" Command="{Binding AddCommand}" Style="{StaticResource PrimaryButtonStyle}" />
+                    <Button Text="{Binding SaveButtonText}" Command="{Binding SaveRequestCommand}" Style="{StaticResource PrimaryButtonStyle}" />
+                    <Button Text="ביטול עריכה" IsVisible="{Binding IsEditing}" Command="{Binding CancelEditCommand}" Style="{StaticResource SoftButtonStyle}" />
                 </VerticalStackLayout>
             </Border>
 
@@ -75,6 +76,7 @@
                                 <Label Text="{Binding Request.AssignedVolunteerName, StringFormat='עוזר/ת: {0}'}" FontSize="12" TextColor="#7E5A68" />
                                 <HorizontalStackLayout Spacing="6" Margin="0,4,0,0">
                                     <Button Text="אני אעזור" IsVisible="{Binding CanJoin}" Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.JoinCommand}" CommandParameter="{Binding}" Style="{StaticResource PrimaryButtonStyle}" />
+                                    <Button Text="ערוך" IsVisible="{Binding CanEdit}" Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.EditCommand}" CommandParameter="{Binding}" Style="{StaticResource SoftButtonStyle}" />
                                     <Button Text="הושלם" IsVisible="{Binding CanComplete}" Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.CompleteCommand}" CommandParameter="{Binding}" Style="{StaticResource SoftButtonStyle}" />
                                     <Button Text="מחק" IsVisible="{Binding CanDelete}" Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.DeleteCommand}" CommandParameter="{Binding}" Style="{StaticResource DangerButtonStyle}" />
                                 </HorizontalStackLayout>

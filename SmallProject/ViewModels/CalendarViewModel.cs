@@ -15,7 +15,6 @@ public class DayCell : BaseViewModel
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 }
 
-// בקשה יחד עם מה שצריך להציג עליה למשתמש הנוכחי
 public class RequestItem
 {
     public required HelpRequest Request { get; init; }
@@ -23,6 +22,7 @@ public class RequestItem
     public required string Area { get; init; }
     public bool CanJoin { get; init; }
     public bool CanComplete { get; init; }
+    public bool CanEdit { get; init; }
     public bool CanDelete { get; init; }
 }
 
@@ -31,6 +31,7 @@ public class CalendarViewModel : BaseViewModel
     private readonly AppDatabase _db;
     private readonly SemaphoreSlim _loadLock = new(1, 1);
     private DateTime _month = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private HelpRequest? _editing;
 
     public CalendarViewModel(AppDatabase db)
     {
@@ -55,7 +56,9 @@ public class CalendarViewModel : BaseViewModel
             await LoadAsync();
         });
 
-        AddCommand = new Command(async () => await AddAsync());
+        SaveRequestCommand = new Command(async () => await SaveRequestAsync());
+        EditCommand = new Command<RequestItem>(async item => await EditAsync(item));
+        CancelEditCommand = new Command(CancelEdit);
         JoinCommand = new Command<RequestItem>(async item => await JoinAsync(item));
         CompleteCommand = new Command<RequestItem>(async item => await CompleteAsync(item));
         DeleteCommand = new Command<RequestItem>(async item => await DeleteAsync(item));
@@ -66,6 +69,10 @@ public class CalendarViewModel : BaseViewModel
     public ObservableCollection<string> Categories { get; } = [];
 
     public string MonthTitle => _month.ToString("MMMM yyyy");
+
+    public bool IsEditing => _editing != null;
+    public string FormTitle => IsEditing ? "עריכת הבקשה שלי" : "הבקשה שלי";
+    public string SaveButtonText => IsEditing ? "שמור שינויים" : "הוסף בקשה";
 
     private DateTime _selectedDate = DateTime.Today;
     public DateTime SelectedDate
@@ -95,13 +102,31 @@ public class CalendarViewModel : BaseViewModel
     public ICommand PrevMonthCommand { get; }
     public ICommand NextMonthCommand { get; }
     public ICommand SelectDayCommand { get; }
-    public ICommand AddCommand { get; }
+    public ICommand SaveRequestCommand { get; }
+    public ICommand EditCommand { get; }
+    public ICommand CancelEditCommand { get; }
     public ICommand JoinCommand { get; }
     public ICommand CompleteCommand { get; }
     public ICommand DeleteCommand { get; }
 
     private static string AreaText(string? area)
         => $"אזור מגורים: {(string.IsNullOrWhiteSpace(area) ? "לא צוין" : area)}";
+
+    private void RefreshForm()
+    {
+        OnPropertyChanged(nameof(IsEditing));
+        OnPropertyChanged(nameof(FormTitle));
+        OnPropertyChanged(nameof(SaveButtonText));
+    }
+
+    private void CancelEdit()
+    {
+        _editing = null;
+        Title = string.Empty;
+        Notes = string.Empty;
+        Category = Categories.FirstOrDefault();
+        RefreshForm();
+    }
 
     public async Task LoadAsync()
     {
@@ -120,6 +145,10 @@ public class CalendarViewModel : BaseViewModel
             var dayRequests = await _db.GetRequestsByDateAsync(SelectedDate);
             var users = (await _db.GetUsersAsync()).ToDictionary(u => u.Id);
             var me = _db.CurrentUser;
+
+            // אם התחלף משתמש, לא ממשיכים לערוך בקשה של הקודם
+            if (_editing != null && _editing.CreatorUserId != me?.Id)
+                CancelEdit();
 
             MyArea = AreaText(me?.Area);
             OnPropertyChanged(nameof(MonthTitle));
@@ -152,6 +181,7 @@ public class CalendarViewModel : BaseViewModel
                     CanJoin = me != null && !isMine && req.Status == "פתוח",
                     CanComplete = req.Status != "הושלם" && me != null &&
                         (isAdmin || isMine || me.Id == req.AssignedVolunteerId),
+                    CanEdit = isMine && req.Status != "הושלם",
                     CanDelete = isAdmin || isMine
                 });
             }
@@ -162,27 +192,46 @@ public class CalendarViewModel : BaseViewModel
         }
     }
 
-    private async Task AddAsync()
+    private async Task EditAsync(RequestItem? item)
+    {
+        if (item == null || !item.CanEdit)
+            return;
+
+        _editing = item.Request;
+        Category = item.Request.Category;
+        Title = item.Request.Title;
+        Notes = item.Request.Notes;
+        RefreshForm();
+        await LoadAsync();
+    }
+
+    private async Task SaveRequestAsync()
     {
         var current = _db.CurrentUser;
         if (current == null || Category == null || string.IsNullOrWhiteSpace(Title))
             return;
 
-        var request = new HelpRequest
+        var editing = _editing;
+        var request = editing ?? new HelpRequest
         {
-            Category = Category,
-            Title = Title.Trim(),
-            Notes = Notes.Trim(),
-            ScheduledDate = SelectedDate,
             CreatorUserId = current.Id,
             CreatorName = current.FullName,
             Status = "פתוח"
         };
 
-        Title = string.Empty;
-        Notes = string.Empty;
+        request.Category = Category;
+        request.Title = Title.Trim();
+        request.Notes = (Notes ?? string.Empty).Trim();
+        request.ScheduledDate = SelectedDate;
 
-        await _db.AddRequestAsync(request);
+        // מנקים לפני השמירה כדי שלחיצה כפולה לא תוסיף פעמיים
+        CancelEdit();
+
+        if (editing == null)
+            await _db.AddRequestAsync(request);
+        else
+            await _db.UpdateRequestAsync(request);
+
         await LoadAsync();
     }
 
@@ -206,6 +255,9 @@ public class CalendarViewModel : BaseViewModel
         if (item == null || !item.CanComplete)
             return;
 
+        if (_editing?.Id == item.Request.Id)
+            CancelEdit();
+
         item.Request.Status = "הושלם";
         await _db.UpdateRequestAsync(item.Request);
         await LoadAsync();
@@ -215,6 +267,9 @@ public class CalendarViewModel : BaseViewModel
     {
         if (item == null || !item.CanDelete)
             return;
+
+        if (_editing?.Id == item.Request.Id)
+            CancelEdit();
 
         await _db.DeleteRequestAsync(item.Request);
         await LoadAsync();

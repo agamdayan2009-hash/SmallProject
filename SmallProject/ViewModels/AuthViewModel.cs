@@ -52,6 +52,12 @@ public class AuthViewModel : BaseViewModel
             return;
         }
 
+        if (!Email.Contains('@'))
+        {
+            Message = "אימייל לא תקין";
+            return;
+        }
+
         var user = await _db.LoginAsync(Email, Password);
         if (user == null)
         {
@@ -79,6 +85,12 @@ public class AuthViewModel : BaseViewModel
             string.IsNullOrWhiteSpace(Area))
         {
             Message = "יש למלא שם מלא, אימייל, סיסמה ואזור מגורים.";
+            return;
+        }
+
+        if (!Email.Contains('@'))
+        {
+            Message = "אימייל לא תקין";
             return;
         }
 
